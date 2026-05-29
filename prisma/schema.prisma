@@ -1,0 +1,54 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-arm64-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Roulette {
+  id             Int           @id @default(autoincrement())
+  code           String        @unique
+  title          String
+  status         String        @default("open")
+  winnerOptionId Int?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  participants   Participant[]
+  options        Option[]
+  spins          Spin[]
+}
+
+model Participant {
+  id                Int       @id @default(autoincrement())
+  rouletteId        Int
+  name              String
+  deviceFingerprint String
+  createdAt         DateTime  @default(now())
+  roulette          Roulette  @relation(fields: [rouletteId], references: [id], onDelete: Cascade)
+  options           Option[]
+  @@unique([rouletteId, deviceFingerprint])
+}
+
+model Option {
+  id            Int           @id @default(autoincrement())
+  rouletteId    Int
+  participantId Int
+  text          String
+  eliminated    Boolean       @default(false)
+  createdAt     DateTime      @default(now())
+  roulette      Roulette      @relation(fields: [rouletteId], references: [id], onDelete: Cascade)
+  participant   Participant   @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  spins         Spin[]
+}
+
+model Spin {
+  id             Int       @id @default(autoincrement())
+  rouletteId     Int
+  winnerOptionId Int
+  createdAt      DateTime  @default(now())
+  roulette       Roulette  @relation(fields: [rouletteId], references: [id], onDelete: Cascade)
+  winnerOption   Option    @relation(fields: [winnerOptionId], references: [id], onDelete: Cascade)
+}
